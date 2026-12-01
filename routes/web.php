@@ -29,7 +29,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [
         AuthController::class,
         'login'
-    ])->name('login.process');
+    ])->middleware('throttle:20,1')->name('login.process');
 
     Route::get('/register', [
         AuthController::class,
