@@ -217,6 +217,109 @@
 
             </div>
 
+            {{-- Video Announcement --}}
+            <div class="announcement-panel mb-3">
+
+                <h6 class="fw-bold mb-2">
+
+                    <i class="bi bi-camera-video me-1"></i>
+
+                    Video Pengumuman
+
+                </h6>
+
+                <p class="announcement-muted small">
+
+                    Tambahkan video edukasi atau informasi
+                    mengenai layanan klinik.
+
+                </p>
+
+                <input type="file"
+                    name="video"
+                    id="announcement-video"
+                    class="form-control announcement-input
+                        @error('video') is-invalid @enderror"
+                    accept="video/mp4,.mp4"
+                    data-existing-video="{{ $announcement->video
+                        ? asset('storage/' . $announcement->video)
+                        : '' }}">
+
+                <small class="announcement-muted d-block mt-2">
+
+                    Format MP4. Maksimal 20 MB. Opsional.
+
+                </small>
+
+                @error('video')
+
+                    <div class="text-danger small mt-2">
+
+                        {{ $message }}
+
+                    </div>
+
+                @enderror
+
+                <div id="announcement-video-error"
+                    class="text-danger small mt-2"
+                    hidden>
+                </div>
+
+                <div class="announcement-video-preview mt-3"
+                    id="announcement-video-preview"
+                    @if (!$announcement->video) hidden @endif>
+
+                    <video id="announcement-preview-video"
+                        controls
+                        playsinline
+                        preload="metadata"
+
+                        @if ($announcement->video)
+
+                            src="{{ asset('storage/' . $announcement->video) }}"
+
+                        @endif
+                    >
+
+                        Browser Anda tidak mendukung video player.
+
+                    </video>
+
+                    <div class="announcement-video-file mt-2">
+
+                        <i class="bi bi-file-earmark-play"></i>
+
+                        <span id="announcement-video-name">
+
+                            Video pengumuman
+
+                        </span>
+
+                        <small id="announcement-video-size"></small>
+
+                    </div>
+
+                    <button type="button"
+                        class="btn announcement-delete-button w-100 mt-2"
+                        id="announcement-remove-video">
+
+                        <i class="bi bi-trash me-1"></i>
+
+                        Hapus Video
+
+                    </button>
+
+                </div>
+
+                <input type="hidden"
+                    name="remove_video"
+                    id="announcement-remove-video-input"
+                    value="0">
+
+            </div>
+
+
             <div class="announcement-panel">
 
                 <h6 class="fw-bold mb-3">

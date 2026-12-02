@@ -13,6 +13,7 @@ class Announcement extends Model
         'title',
         'content',
         'image',
+        'video',
         'status',
         'published_at'
     ];

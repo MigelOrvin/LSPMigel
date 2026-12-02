@@ -114,11 +114,29 @@
                             alt="{{ $announcement->title }}"
                             loading="lazy">
 
+                    @elseif ($announcement->video)
+
+                        <i class="bi bi-play-circle"></i>
+
+                        <span>Video Pengumuman</span>
+
                     @else
 
                         <i class="bi bi-megaphone"></i>
 
                         <span>DentalCare Information</span>
+
+                    @endif
+
+                    @if ($announcement->video)
+
+                        <span class="announcement-video-badge">
+
+                            <i class="bi bi-camera-video-fill"></i>
+
+                            Video
+
+                        </span>
 
                     @endif
 

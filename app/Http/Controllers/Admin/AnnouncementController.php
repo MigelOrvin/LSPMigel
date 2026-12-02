@@ -21,7 +21,6 @@ class AnnouncementController extends Controller
         $search = trim($validated['search'] ?? '');
         $status = $validated['status'] ?? 'all';
 
-        // Statistics
         $totalAnnouncements = Announcement::count();
 
         $publishedAnnouncements = Announcement::published()
@@ -31,7 +30,6 @@ class AnnouncementController extends Controller
             'status', 'draft'
         )->count();
 
-        // Announcement list
         $announcements = Announcement::with('author')
 
             ->when($search !== '', function ($query) use ($search) {
@@ -47,6 +45,7 @@ class AnnouncementController extends Controller
                         'like',
                         '%' . $search . '%'
                     );
+
                 });
             })
 
@@ -83,25 +82,35 @@ class AnnouncementController extends Controller
         $validated = $this->validateAnnouncement($request);
 
         $imagePath = null;
-
-        if ($request->hasFile('image')) {
-
-            $imagePath = $this->storeImage($request);
-        }
+        $videoPath = null;
 
         try {
 
+            if ($request->hasFile('image')) {
+
+                $imagePath = $this->storeMedia(
+                    $request,
+                    'image',
+                    'announcements/images'
+                );
+            }
+
+            if ($request->hasFile('video')) {
+
+                $videoPath = $this->storeMedia(
+                    $request,
+                    'video',
+                    'announcements/videos'
+                );
+            }
+
             Announcement::create([
                 'user_id' => $request->user()->id,
-
                 'title' => $validated['title'],
-
                 'content' => $validated['content'],
-
                 'image' => $imagePath,
-
+                'video' => $videoPath,
                 'status' => $validated['status'],
-
                 'published_at' =>
                     $validated['status'] === 'published'
                         ? now()
@@ -110,10 +119,8 @@ class AnnouncementController extends Controller
 
         } catch (Throwable $exception) {
 
-            if ($imagePath) {
-
-                Storage::disk('public')->delete($imagePath);
-            }
+            $this->deleteMedia($imagePath);
+            $this->deleteMedia($videoPath);
 
             throw $exception;
         }
@@ -149,56 +156,78 @@ class AnnouncementController extends Controller
         $validated = $this->validateAnnouncement($request);
 
         $oldImage = $announcement->image;
+        $oldVideo = $announcement->video;
 
         $newImage = $oldImage;
+        $newVideo = $oldVideo;
 
         $uploadedImage = null;
-
-        // Replace image
-        if ($request->hasFile('image')) {
-
-            $uploadedImage = $this->storeImage($request);
-
-            $newImage = $uploadedImage;
-
-        } elseif ($request->boolean('remove_image')) {
-
-            $newImage = null;
-        }
-
-        // Preserve publication date when editing
-        $publishedAt = $validated['status'] === 'published'
-            ? ($announcement->published_at ?? now())
-            : null;
+        $uploadedVideo = null;
 
         try {
 
+            // Update image
+            if ($request->hasFile('image')) {
+
+                $uploadedImage = $this->storeMedia(
+                    $request,
+                    'image',
+                    'announcements/images'
+                );
+
+                $newImage = $uploadedImage;
+
+            } elseif ($request->boolean('remove_image')) {
+
+                $newImage = null;
+            }
+
+            // Update video
+            if ($request->hasFile('video')) {
+
+                $uploadedVideo = $this->storeMedia(
+                    $request,
+                    'video',
+                    'announcements/videos'
+                );
+
+                $newVideo = $uploadedVideo;
+
+            } elseif ($request->boolean('remove_video')) {
+
+                $newVideo = null;
+            }
+
+            $publishedAt = $validated['status'] === 'published'
+                ? ($announcement->published_at ?? now())
+                : null;
+
             $announcement->update([
                 'title' => $validated['title'],
-
                 'content' => $validated['content'],
-
                 'image' => $newImage,
-
+                'video' => $newVideo,
                 'status' => $validated['status'],
-
                 'published_at' => $publishedAt
             ]);
 
         } catch (Throwable $exception) {
 
-            if ($uploadedImage) {
-
-                Storage::disk('public')->delete($uploadedImage);
-            }
+            $this->deleteMedia($uploadedImage);
+            $this->deleteMedia($uploadedVideo);
 
             throw $exception;
         }
 
-        // Delete old image after successful update
+        // Delete old media after successful update
         if ($oldImage && $oldImage !== $newImage) {
 
-            Storage::disk('public')->delete($oldImage);
+            $this->deleteMedia($oldImage);
+        }
+
+        if ($oldVideo && $oldVideo !== $newVideo) {
+
+            $this->deleteMedia($oldVideo);
         }
 
         return redirect()
@@ -209,13 +238,12 @@ class AnnouncementController extends Controller
     public function destroy(Announcement $announcement)
     {
         $image = $announcement->image;
+        $video = $announcement->video;
 
         $announcement->delete();
 
-        if ($image) {
-
-            Storage::disk('public')->delete($image);
-        }
+        $this->deleteMedia($image);
+        $this->deleteMedia($video);
 
         return redirect()
             ->route('admin.announcements.index')
@@ -227,6 +255,7 @@ class AnnouncementController extends Controller
     ): array {
 
         return $request->validate([
+
             'title' => 'required|string|max:150',
 
             'content' => 'required|string|max:10000',
@@ -240,9 +269,19 @@ class AnnouncementController extends Controller
                 'max:2048'
             ],
 
-            'remove_image' => 'nullable|boolean'
+            'video' => [
+                'nullable',
+                'file',
+                'mimes:mp4',
+                'max:20480'
+            ],
+
+            'remove_image' => 'nullable|boolean',
+
+            'remove_video' => 'nullable|boolean'
 
         ], [
+
             'title.required' =>
                 'Judul pengumuman wajib diisi.',
 
@@ -265,24 +304,65 @@ class AnnouncementController extends Controller
                 'Format gambar harus JPG, PNG, atau WEBP.',
 
             'image.max' =>
-                'Ukuran gambar maksimal 2 MB.'
+                'Ukuran gambar maksimal 2 MB.',
+
+            'image.uploaded' =>
+                'Gambar gagal diunggah.',
+
+            'video.file' =>
+                'File video tidak valid.',
+
+            'video.mimes' =>
+                'Format video harus MP4.',
+
+            'video.max' =>
+                'Ukuran video maksimal 20 MB.',
+
+            'video.uploaded' =>
+                'Video gagal diunggah. Periksa batas upload server.'
+
         ]);
     }
 
-    private function storeImage(Request $request): string
-    {
-        $path = $request->file('image')->store(
-            'announcements',
+    private function storeMedia(
+        Request $request,
+        string $field,
+        string $directory
+    ): string {
+
+        $path = $request->file($field)->store(
+            $directory,
             'public'
         );
 
         if (!$path) {
 
             throw new RuntimeException(
-                'Gagal menyimpan gambar pengumuman.'
+                'Gagal menyimpan file ' . $field
             );
         }
 
         return $path;
+    }
+
+    private function deleteMedia(?string $path): void
+    {
+        if (!$path) {
+            return;
+        }
+
+        try {
+
+            if (!Storage::disk('public')->delete($path)) {
+
+                report(new RuntimeException(
+                    'Gagal menghapus media: ' . $path
+                ));
+            }
+
+        } catch (Throwable $exception) {
+
+            report($exception);
+        }
     }
 }

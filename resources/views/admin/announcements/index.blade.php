@@ -210,6 +210,10 @@
                                     alt="{{ $announcement->title }}"
                                     loading="lazy">
 
+                            @elseif ($announcement->video)
+
+                                <i class="bi bi-play-circle"></i>
+
                             @else
 
                                 <i class="bi bi-megaphone"></i>
@@ -223,6 +227,7 @@
                             <div class="d-flex align-items-center
                                 flex-wrap gap-2 mb-2">
 
+                                {{-- Publication Status --}}
                                 <span class="announcement-status
                                     announcement-status-{{ $announcement->status }}">
 
@@ -232,6 +237,19 @@
 
                                 </span>
 
+                                {{-- Video Indicator --}}
+                                @if ($announcement->video)
+
+                                    <span class="announcement-media-label">
+
+                                        <i class="bi bi-camera-video me-1"></i>
+                                        Video
+
+                                    </span>
+
+                                @endif
+
+                                {{-- Created Date --}}
                                 <small class="announcement-muted">
 
                                     {{ $announcement->created_at
@@ -409,7 +427,7 @@
 
                     <p class="announcement-muted small">
 
-                        Pengumuman dan gambar yang terkait
+                        Pengumuman beserta gambar dan video yang terkait
                         akan dihapus secara permanen.
 
                     </p>

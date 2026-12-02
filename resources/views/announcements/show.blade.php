@@ -107,6 +107,48 @@
 
             <div class="announcement-article-text">{{ $announcement->content }}</div>
 
+            @if ($announcement->video)
+
+                <div class="announcement-video-section">
+
+                    <div class="announcement-video-heading">
+
+                        <div class="announcement-video-icon">
+
+                            <i class="bi bi-play-circle"></i>
+
+                        </div>
+
+                        <div>
+
+                            <h6>Video Pengumuman</h6>
+
+
+                        </div>
+
+                    </div>
+
+                    <div class="announcement-video-player">
+
+                        <video controls
+                            playsinline
+                            preload="metadata">
+
+                            <source
+                                src="{{ asset('storage/' . $announcement->video) }}"
+                                type="video/mp4">
+
+                            Browser Anda tidak mendukung pemutaran video.
+
+                        </video>
+
+                    </div>
+
+                </div>
+
+            @endif
+
+
         </div>
 
     </article>

@@ -133,7 +133,7 @@ DentalCare mengintegrasikan pengelolaan jadwal praktik, verifikasi pembayaran, d
 
 | Komponen | Teknologi |
 | --- | --- |
-| Backend | PHP 8.5.10 , Laravel |
+| Backend | PHP 8.5.10 , Laravel 13.44.1 |
 | Frontend | Blade, HTML, CSS, JavaScript |
 | CSS framework | Bootstrap 5 |
 | Ikon | Bootstrap Icons |
